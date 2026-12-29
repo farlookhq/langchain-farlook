@@ -8,7 +8,31 @@ from langchain_core.tools import ToolException
 from langchain_tests.unit_tests import ToolsUnitTests
 from pydantic import ValidationError
 
-from langchain_farlook import FarlookExtract, FarlookSearch
+from langchain_farlook import (
+    FarlookDataCall,
+    FarlookDataCatalog,
+    FarlookExtract,
+    FarlookSearch,
+)
+
+
+def test_data(post):
+    with patch("langchain_farlook.tools.httpx.get") as get:
+        get.return_value = reply({"data": {"available": True}})
+        result = FarlookDataCatalog().invoke(
+            {"kind": "method", "platform": "shop", "method": "item"}
+        )
+        assert result["data"]["available"]
+        assert get.call_args.args[0].endswith("/data/methods/shop/item")
+    post.return_value = reply({"data": []})
+    FarlookDataCall().invoke(
+        {"id": "shop.item", "params": {"sku": "001"}, "idempotency_key": "demo"}
+    )
+    assert post.call_args.args[0].endswith("/data/shop/item")
+    assert post.call_args.kwargs["json"] == {"sku": "001"}
+    assert post.call_args.kwargs["headers"]["Idempotency-Key"] == "demo"
+    with pytest.raises(ValidationError):
+        FarlookDataCall().invoke({"id": "../usage", "params": {}})
 
 
 class TestSearch(ToolsUnitTests):

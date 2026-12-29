@@ -36,6 +36,25 @@ Treat external content as untrusted and limit tool calls in agent loops.
 Each call may consume credits. See [pricing](https://farlook.dev/pricing) and the
 [API schema](https://farlook.dev/openapi.json).
 
+## Farlook Data
+
+Use a workspace key with the matching permission (`social` for Social). The catalog
+accepts `categories`, `platforms`, `platform`, `methods` and `method`. Catalog reads
+are free. Give an agent the call tool only if it may spend credits.
+
+```python
+from langchain_farlook import FarlookDataCatalog, FarlookDataCall
+
+catalog = FarlookDataCatalog()
+print(catalog.invoke({"kind": "categories"}))
+info = catalog.invoke({"kind": "method", "platform": "twitter", "method": "search"})["data"]
+if info["available"]:
+    page = FarlookDataCall().invoke({"id": info["id"], "params": {"query": "OpenAI"}})
+```
+
+Use `input_schema` to form `params`. For another page, keep the input and add
+`cursor` from `pagination.next_cursor`. Reuse `idempotency_key` only for identical retries.
+
 ## Test locally
 
 ```sh
